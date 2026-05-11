@@ -1,0 +1,246 @@
+schema_version: 1
+contract_version: "1.0.0"
+run_root_relative: true
+
+module_keys_order:
+  - align
+  - qc
+  - toolcheck
+  - snv
+  - sv
+  - cnv
+  - tr
+  - phasing
+  - methylation
+  - mtdna
+  - compare
+
+modules:
+
+  align:
+    scope: sample
+    description: "Align raw HiFi reads to reference and produce coordinate-sorted BAM + BAI."
+    enabled_by_default: false
+    forced_when:
+      - when: "inputs.entry_mode == 'raw_hifi'"
+        enforce: "enabled=true"
+      - when: "inputs.entry_mode == 'aligned_bam'"
+        enforce: "enabled=false"
+    requires_modules: []
+    requires_artifacts:
+      - raw_hifi_bam_or_ccs
+      - reference_fasta
+    produces_artifacts:
+      - aligned_bam
+      - aligned_bai
+    params:
+      caller: "pbmm2"
+      threads: 16
+      mem_gb: 64
+      min_required_mem_gb: 32
+      extra_args: []
+
+  qc:
+    scope: sample
+    description: "Basic alignment QC (samtools stats + mosdepth)."
+    enabled_by_default: true
+    forced_when:
+      - when: "inputs.entry_mode == 'raw_hifi'"
+        enforce: "enabled=true"
+    requires_modules: []
+    requires_artifacts:
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+    produces_artifacts:
+      - qc_samtools_stats_txt
+      - qc_mosdepth_prefix
+      - qc_sanity_json
+    params:
+      mosdepth_windows: null
+      min_cov_thresholds:
+        mean_depth_min: null
+        pct_20x_min: null
+
+  toolcheck:
+    scope: sample
+    description: "Simple toolcheck: run samtools idxstats on staged BAM."
+    enabled_by_default: false
+    requires_modules: []
+    requires_artifacts:
+      - staged_input_bam
+      - staged_input_bai
+    produces_artifacts:
+      - toolcheck_idxstats_txt
+    params:
+      threads: 1
+      mem_gb: 1
+
+  snv:
+    scope: sample
+    description: "Small variant calling."
+    enabled_by_default: true
+    requires_modules: []
+    requires_artifacts:
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+      - reference_fasta
+    produces_artifacts:
+      - snv_vcf_gz
+      - snv_vcf_tbi
+      - snv_gvcf_gz
+      - snv_gvcf_tbi
+    params:
+      caller: "deepvariant"
+      model: "PACBIO"
+      extra_args: []
+      output_gvcf: true
+      threads: 16
+      mem_gb: 64
+      min_required_mem_gb: 32
+
+  sv:
+    scope: cohort
+    description: "Structural variant calling (pbsv discover per-sample + pbsv call cohort VCF)."
+    enabled_by_default: true
+    requires_modules: []
+    requires_artifacts:
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+      - reference_fasta
+    produces_artifacts:
+      - sv_svsig_gz
+      - sv_vcf
+      - sv_vcf_gz
+      - sv_vcf_tbi
+    params:
+      caller: "pbsv"
+      extra_args: []
+      threads: 16
+      mem_gb: 64
+      min_required_mem_gb: 32
+
+  cnv:
+    scope: sample
+    description: "Copy-number calling (HiFiCNV)."
+    enabled_by_default: false
+    requires_modules: []
+    requires_artifacts:
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+    optional_requires_artifacts:
+      - snv_vcf_gz
+      - snv_vcf_tbi
+    produces_artifacts:
+      - cnv_vcf_gz
+      - cnv_vcf_tbi
+      - cnv_copynum_bedgraph
+      - cnv_depth_bw
+      - cnv_maf_bw
+    params:
+      caller: "hificnv"
+      extra_args: []
+
+  tr:
+    scope: sample
+    description: "Tandem repeat genotyping (TRGT)."
+    enabled_by_default: false
+    requires_modules: []
+    requires_artifacts:
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+      - reference_fasta
+      - tr_catalog
+    produces_artifacts:
+      - tr_vcf_gz
+      - tr_vcf_tbi
+      - tr_summary_tsv
+    params:
+      caller: "trgt"
+      catalog_path: null
+      extra_args: []
+
+  phasing:
+    scope: sample
+    description: "Phasing (HiPhase)."
+    enabled_by_default: false
+    requires_modules:
+      - snv
+    requires_artifacts:
+      - snv_vcf_gz
+      - snv_vcf_tbi
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+    produces_artifacts:
+      - phased_vcf_gz
+      - phased_vcf_tbi
+      - phasing_blocks_tsv_gz
+      - phasing_summary_json
+    params:
+      caller: "hiphase"
+      extra_args: []
+
+  methylation:
+    scope: sample
+    description: "Methylation summarization from MM/ML tags."
+    enabled_by_default: false
+    requires_modules: []
+    requires_artifacts:
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+    eligibility:
+      rule: "manifest.tags.MM_ML_present == true"
+      if_ineligible:
+        fail_when: "run.fail_fast == true"
+        otherwise: "skip_with_warning"
+    produces_artifacts:
+      - methyl_cpg_bed
+      - methyl_global_metrics_json
+      - methyl_discovered_mod_groups_tsv
+      - methyl_tag_count_txt
+      - methyl_run_status_json
+      - methyl_modkit_log
+      - methyl_modkit_modified_bases_log
+    params:
+      caller: "modkit"
+      extra_args: []
+
+  mtdna:
+    scope: sample
+    description: "mtDNA variants and heteroplasmy."
+    enabled_by_default: false
+    requires_modules: []
+    requires_artifacts:
+      - aligned_bam_or_staged_bam
+      - aligned_bai_or_staged_bai
+    produces_artifacts:
+      - mtdna_vcf_gz
+      - mtdna_vcf_tbi
+      - mtdna_heteroplasmy_tsv_gz
+      - mtdna_summary_json
+    params:
+      caller: "himito"
+      extra_args: []
+
+  compare:
+    scope: cohort
+    description: "Cohort comparisons: within-mouse cross-tissue + optional pedigree classification."
+    enabled_by_default: true
+    input_aggregation_strategy: "collect_all_samples"
+    requires_modules_any_of:
+      - snv
+      - sv
+    requires_artifacts_any_of:
+      - snv_vcf_gz
+      - sv_vcf_gz
+    produces_artifacts:
+      - compare_within_mouse_tsv_glob
+      - report_summary_json
+      - report_summary_md
+    params:
+      within_mouse: true
+      pedigree_classify: false
+      normalization: true
+      venn_diagrams: true
+      fisher_test: true
+      extra_args: []
+

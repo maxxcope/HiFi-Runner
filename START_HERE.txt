@@ -1,0 +1,16 @@
+
+Hello!
+
+This tool is fully documented in [1mREADME.md[0m, including setup and usage instructions.
+
+[1;33mPlease read README.md fully before running anything.[0m
+
+In the terminal:
+cat README.md
+
+If you prefer a formatted Markdown view, you can paste the REAME contents into any live Markdown previewer.
+
+If you run into setup issues or have suggestions, contact:
+mcope4@uwo.ca
+
+

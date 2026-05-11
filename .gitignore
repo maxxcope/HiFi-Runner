@@ -1,0 +1,12 @@
+.venv/
+frontend/node_modules/
+frontend/.env
+
+**/__pycache__/
+*.pyc
+.hifirunner_runs/
+.env
+
+.DS_Store
+frontend/dist/
+*.log

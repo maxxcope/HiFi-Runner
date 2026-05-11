@@ -1,0 +1,34 @@
+Starting backend (noreload mode)...
+Starting frontend (vite)...
+
+HiFiRunner is up on the server.
+Frontend: http://127.0.0.1:5173
+Backend : http://127.0.0.1:8787
+Mode    : noreload
+Logs    :
+  /data1/HiFiRunner/.hifirunner-dev/backend.log
+  /data1/HiFiRunner/.hifirunner-dev/frontend.log
+
+To open it in your browser from your own computer:
+
+1. Open a second terminal on your own computer.
+
+2. Create an SSH tunnel to this server.
+
+   If you connect directly to kh-compute, run:
+   ssh -N -L 5173:127.0.0.1:5173 -L 8787:127.0.0.1:8787 <your_user>@kh-compute.biology.uwo.ca
+
+   If you connect through a jump host, run:
+   ssh -J <your_user>@<jump_host> -N -L 5173:127.0.0.1:5173 -L 8787:127.0.0.1:8787 <your_user>@kh-compute.biology.uwo.ca
+
+   Example setup:
+   ssh -J mcope4@compute.csd.uwo.ca -N -L 5173:127.0.0.1:5173 -L 8787:127.0.0.1:8787 mcope4@kh-compute.biology.uwo.ca
+
+3. Keep that second terminal open.
+
+4. In your browser, open:                      ____()()
+http://127.0.0.1:5173                         /      @@
+					`~~~~~\_;m__m._>o    
+
+
+Stop everything with: ./dev_down.sh

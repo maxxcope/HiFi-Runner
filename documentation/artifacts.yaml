@@ -1,0 +1,313 @@
+schema_version: 1
+contract_version: "1.0.0"
+
+
+artifacts:
+
+  staged_input_bam:
+    kind: "bam"
+    scope: "sample"
+    path: "data/samples/{sample_id}/input/{sample_id}.bam"
+    index:
+      kind: "bai"
+      path: "data/samples/{sample_id}/input/{sample_id}.bam.bai"
+    produced_by: "engine:stage_inputs"
+    notes: "Index produced by index_input_bam in aligned_bam mode."
+    consumed_by: ["qc", "snv", "sv", "cnv", "tr", "phasing", "methylation", "mtdna"]
+
+  staged_input_bai:
+    alias_of: "staged_input_bam.index"
+
+  aligned_bam:
+    kind: "bam"
+    scope: "sample"
+    path: "data/samples/{sample_id}/align/{sample_id}.sorted.bam"
+    index:
+      kind: "bai"
+      path: "data/samples/{sample_id}/align/{sample_id}.sorted.bam.bai"
+    produced_by: "align"
+    notes: "In aligned_bam mode, staged input is copied here and indexed by index_input_bam."
+    consumed_by: ["qc", "snv", "sv", "cnv", "tr", "phasing", "methylation", "mtdna"]
+
+  aligned_bai:
+    alias_of: "aligned_bam.index"
+
+  aligned_bam_or_staged_bam:
+    virtual: true
+    satisfied_by_any_of: ["aligned_bam", "staged_input_bam"]
+
+  aligned_bai_or_staged_bai:
+    virtual: true
+    satisfied_by_any_of: ["aligned_bai", "staged_input_bai"]
+
+  qc_samtools_stats_txt:
+    kind: "text"
+    scope: "sample"
+    path: "data/samples/{sample_id}/qc/samtools_stats.txt"
+    produced_by: "qc"
+
+  qc_mosdepth_prefix:
+    kind: "prefix"
+    scope: "sample"
+    path_prefix: "data/samples/{sample_id}/qc/mosdepth"
+    expected_files:
+      - "data/samples/{sample_id}/qc/mosdepth.global.dist.txt"
+      - "data/samples/{sample_id}/qc/mosdepth.summary.txt"
+      - "data/samples/{sample_id}/qc/mosdepth.regions.bed.gz"
+      - "data/samples/{sample_id}/qc/mosdepth.regions.bed.gz.csi"
+    produced_by: "qc"
+
+  qc_sanity_json:
+    kind: "json"
+    scope: "sample"
+    path: "data/samples/{sample_id}/qc/qc_sanity.json"
+    produced_by: "qc"
+    notes: "Engine writes thresholds + pass/fail + key metrics here."
+
+  qc_task_meta_json:
+    kind: "json"
+    scope: "sample"
+    path: "data/samples/{sample_id}/qc/task_meta.json"
+    produced_by: "engine"
+    notes: "Records the actual threads, memory, and runtime used for this specific sample task."
+
+  toolcheck_idxstats_txt:
+    kind: "text"
+    scope: "sample"
+    path: "data/samples/{sample_id}/toolcheck/idxstats.txt"
+    produced_by: "toolcheck"
+
+  snv_vcf_gz:
+    kind: "vcf.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/snv/deepvariant.vcf.gz"
+    index:
+      kind: "tbi"
+      path: "data/samples/{sample_id}/snv/deepvariant.vcf.gz.tbi"
+    produced_by: "snv"
+    consumed_by: ["compare", "phasing"]
+
+  snv_vcf_tbi:
+    alias_of: "snv_vcf_gz.index"
+
+  snv_gvcf_gz:
+    kind: "vcf.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/snv/deepvariant.g.vcf.gz"
+    index:
+      kind: "tbi"
+      path: "data/samples/{sample_id}/snv/deepvariant.g.vcf.gz.tbi"
+    produced_by: "snv"
+
+  snv_gvcf_tbi:
+    alias_of: "snv_gvcf_gz.index"
+
+  sv_svsig_gz:
+    kind: "svsig.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/sv/pbsv/{sample_id}.svsig.gz"
+    produced_by: "sv"
+
+  sv_vcf:
+    kind: "vcf"
+    scope: "cohort"
+    path: "data/cohort/sv/pbsv/pbsv.sv.vcf"
+    produced_by: "sv"
+
+  sv_vcf_gz:
+    kind: "vcf.gz"
+    scope: "cohort"
+    path: "data/cohort/sv/pbsv/pbsv.sv.vcf.gz"
+    index:
+      kind: "tbi"
+      path: "data/cohort/sv/pbsv/pbsv.sv.vcf.gz.tbi"
+    produced_by: "sv"
+    consumed_by: ["compare"]
+
+  sv_vcf_tbi:
+    alias_of: "sv_vcf_gz.index"
+
+  cnv_vcf_gz:
+    kind: "vcf.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/cnv/hificnv.{sample_id}.vcf.gz"
+    index:
+      kind: "tbi"
+      path: "data/samples/{sample_id}/cnv/hificnv.{sample_id}.vcf.gz.tbi"
+    produced_by: "cnv"
+    notes: "HiFiCNV infers sample_name from BAM @RG SM; path assumes sample_name equals sample_id."
+
+  cnv_vcf_tbi:
+    alias_of: "cnv_vcf_gz.index"
+
+  cnv_copynum_bedgraph:
+    kind: "bedgraph"
+    scope: "sample"
+    path: "data/samples/{sample_id}/cnv/hificnv.{sample_id}.copynum.bedgraph"
+    produced_by: "cnv"
+
+  cnv_depth_bw:
+    kind: "bigwig"
+    scope: "sample"
+    path: "data/samples/{sample_id}/cnv/hificnv.{sample_id}.depth.bw"
+    produced_by: "cnv"
+
+  cnv_maf_bw:
+    kind: "bigwig"
+    scope: "sample"
+    path: "data/samples/{sample_id}/cnv/hificnv.{sample_id}.maf.bw"
+    produced_by: "cnv"
+    optional: true
+    notes: "Only produced when SNV VCF (--maf) is provided."
+
+  tr_vcf_gz:
+    kind: "vcf.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/tr/trgt.vcf.gz"
+    index:
+      kind: "tbi"
+      path: "data/samples/{sample_id}/tr/trgt.vcf.gz.tbi"
+    produced_by: "tr"
+
+  tr_vcf_tbi:
+    alias_of: "tr_vcf_gz.index"
+
+  tr_summary_tsv:
+    kind: "tsv"
+    scope: "sample"
+    path: "data/samples/{sample_id}/tr/summary.tsv"
+    produced_by: "tr"
+
+  phased_vcf_gz:
+    kind: "vcf.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/phasing/phased.vcf.gz"
+    index:
+      kind: "tbi"
+      path: "data/samples/{sample_id}/phasing/phased.vcf.gz.tbi"
+    produced_by: "phasing"
+
+  phased_vcf_tbi:
+    alias_of: "phased_vcf_gz.index"
+
+  phasing_blocks_tsv_gz:
+    kind: "tsv.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/phasing/blocks.tsv.gz"
+    produced_by: "phasing"
+
+  phasing_summary_json:
+    kind: "json"
+    scope: "sample"
+    path: "data/samples/{sample_id}/phasing/summary.json"
+    produced_by: "phasing"
+
+  methyl_cpg_bed:
+    kind: "bed"
+    scope: "sample"
+    path: "data/samples/{sample_id}/methyl/{sample_id}_methylation.bed"
+    produced_by: "methylation"
+
+  methyl_global_metrics_json:
+    kind: "json"
+    scope: "sample"
+    path: "data/samples/{sample_id}/methyl/global_metrics.json"
+    produced_by: "methylation"
+
+  methyl_discovered_mod_groups_tsv:
+    kind: "tsv"
+    scope: "sample"
+    path: "data/samples/{sample_id}/methyl/discovered_mod_groups.tsv"
+    produced_by: "methylation"
+
+  methyl_tag_count_txt:
+    kind: "text"
+    scope: "sample"
+    path: "data/samples/{sample_id}/methyl/tag_count.txt"
+    produced_by: "methylation"
+
+  methyl_run_status_json:
+    kind: "json"
+    scope: "sample"
+    path: "data/samples/{sample_id}/methyl/methylation_run_status.json"
+    produced_by: "methylation"
+
+  methyl_modkit_log:
+    kind: "text"
+    scope: "sample"
+    path: "data/samples/{sample_id}/methyl/modkit_unfiltered.log"
+    produced_by: "methylation"
+
+  methyl_modkit_modified_bases_log:
+    kind: "text"
+    scope: "sample"
+    path: "data/samples/{sample_id}/methyl/modkit_modified_bases.log"
+    produced_by: "methylation"
+
+  mtdna_vcf_gz:
+    kind: "vcf.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/mt/variants.vcf.gz"
+    index:
+      kind: "tbi"
+      path: "data/samples/{sample_id}/mt/variants.vcf.gz.tbi"
+    produced_by: "mtdna"
+
+  mtdna_vcf_tbi:
+    alias_of: "mtdna_vcf_gz.index"
+
+  mtdna_heteroplasmy_tsv_gz:
+    kind: "tsv.gz"
+    scope: "sample"
+    path: "data/samples/{sample_id}/mt/heteroplasmy.tsv.gz"
+    produced_by: "mtdna"
+
+  mtdna_summary_json:
+    kind: "json"
+    scope: "sample"
+    path: "data/samples/{sample_id}/mt/summary.json"
+    produced_by: "mtdna"
+
+  compare_within_mouse_tsv_glob:
+    kind: "glob"
+    scope: "cohort"
+    glob: "data/cohort/compare/within_mouse/*.tsv"
+    produced_by: "compare"
+
+  compare_pedigree_tsv_glob:
+    kind: "glob"
+    scope: "cohort"
+    glob: "data/cohort/compare/pedigree/*.tsv"
+    produced_by: "compare"
+
+  report_summary_json:
+    kind: "json"
+    scope: "cohort"
+    path: "reports/summary.json"
+    produced_by: "compare"
+
+  report_summary_md:
+    kind: "markdown"
+    scope: "cohort"
+    path: "reports/summary.md"
+    produced_by: "compare"
+
+external_inputs:
+  reference_fasta:
+    kind: "fasta"
+    scope: "run"
+    source: "reference.fasta_path"
+
+  tr_catalog:
+    kind: "file"
+    scope: "run"
+    source: "modules.tr.catalog_path"
+
+  raw_hifi_bam_or_ccs:
+    kind: "bam"
+    scope: "sample"
+    source: "inputs.hifiraw_root or sample.raw_path"
+
+virtual_inputs:
+  raw_hifi_bam_or_ccs:
+    notes: "Resolved during manifest freeze from hifiraw organization rules."
