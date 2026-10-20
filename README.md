@@ -1,8 +1,8 @@
 # HiFi-Runner Documentation
 
-HiFi-Runner is a local web app for configuring and launching pipeline runs from aligned BAM or raw HiFi inputs.
+HiFi-Runner is a local web application that automates the orchestration of PacBio HiFi whole-genome sequencing analyses. Users select sequencing files and a reference genome, record sample relationships, and choose analyses through a graphical interface. The backend handles command-line invocations, passes files between stages, and organizes outputs and logs under a recorded run configuration. This removes the manual coordination of separate tools and their input/output paths when analyzing different tissues or related animals.
 
-This document is the official quick-start and usage guide.
+The analysis modules run DeepVariant for small variants, pbsv for structural variants, HiFiCNV for copy-number variants, TRGT for tandem-repeat genotyping, HiPhase for phasing, and modkit for methylation analysis. Supporting tools include pbmm2 for aligning raw HiFi reads, samtools and mosdepth for alignment quality control, and Himito for mitochondrial analysis. HiFi-Runner also generates comparisons between tissues from the same mouse and tissue-matched pedigree comparisons, bringing the selected analyses and comparison reports into one configured workflow.
 
 ## Tested environment
 
